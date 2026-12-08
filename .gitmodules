@@ -1,0 +1,3 @@
+[submodule "shared-platform"]
+	path = shared-platform
+	url = git@github.com:Virtus-Projeto-HW-FW/shared-platform.git
