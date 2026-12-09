@@ -1,6 +1,5 @@
 #include "protocol.h"
 #include "command_handler.h"
-#include "test_commands.h"
 #include <assert.h>
 #include <math.h>
 #include <stdio.h>
@@ -38,16 +37,20 @@ static protocol_frame_t exchange(command_handler_t *handler, uint8_t cmd, uint8_
 static void vectors(const char *path)
 {
     FILE *f = fopen(path, "r");
-    char line[256], name[64], expected[32], hex[100];
+    char line[256], name[64], expected[32], dispatch_expected[32], hex[100];
     unsigned int byte;
     size_t i;
     unsigned int count = 0U;
     uint8_t bytes[PROTOCOL_FRAME_SIZE], encoded[PROTOCOL_FRAME_SIZE];
-    protocol_frame_t frame;
+    protocol_frame_t frame, response;
+    command_handler_state_t state;
+    command_handler_t handler;
+    assert(command_handler_init(&handler, &state) == STATUS_OK);
     assert(f != NULL && fgets(line, sizeof(line), f) != NULL);
     while (fgets(line, sizeof(line), f) != NULL) {
         status_t status;
-        assert(sscanf(line, "%63[^,],%31[^,],%99s", name, expected, hex) == 3);
+        assert(sscanf(line, "%63[^,],%31[^,],%31[^,],%99s", name, expected,
+                      dispatch_expected, hex) == 4);
         assert(strlen(hex) == PROTOCOL_FRAME_SIZE * 2U);
         for (i = 0U; i < sizeof(bytes); ++i) {
             assert(sscanf(&hex[i * 2U], "%2x", &byte) == 1);
@@ -58,6 +61,18 @@ static void vectors(const char *path)
             assert(status == STATUS_OK);
             assert(protocol_encode(&frame, encoded, sizeof(encoded)) == STATUS_OK);
             assert(memcmp(bytes, encoded, sizeof(bytes)) == 0);
+            if (strcmp(dispatch_expected, "not_applicable") != 0) {
+                assert(command_handler_process(&handler, &frame, &response) == STATUS_OK);
+                if (strcmp(dispatch_expected, "ack") == 0) {
+                    assert(response.command == RSP_ACK);
+                } else if (strcmp(dispatch_expected, "data") == 0) {
+                    assert(response.command == RSP_DATA);
+                } else {
+                    assert(strcmp(dispatch_expected, "nak_unknown") == 0 &&
+                           response.command == RSP_NAK &&
+                           response.payload[0] == PROTOCOL_ERROR_UNKNOWN_CMD);
+                }
+            }
         } else if (strcmp(expected, "bad_crc") == 0) {
             assert(status == STATUS_BAD_CRC);
         } else {
@@ -65,14 +80,14 @@ static void vectors(const char *path)
         }
         ++count;
     }
-    assert(count == 10U);
+    assert(count == 13U);
     fclose(f);
 }
 
 int main(int argc, char **argv)
 {
-    test_commands_state_t state;
-    command_handler_t handler = test_commands_init(&state);
+    command_handler_state_t state;
+    command_handler_t handler;
     protocol_frame_t rsp, frame = {0};
     uint8_t payload[13] = {0}, bytes[PROTOCOL_FRAME_SIZE];
     float value;
@@ -83,6 +98,7 @@ int main(int argc, char **argv)
     command_handler_entry_t custom_entry = {0x40U, 0U, custom_handler, &custom_value};
     command_handler_t custom = {&custom_entry, 1U};
     assert(argc == 2);
+    assert(command_handler_init(&handler, &state) == STATUS_OK);
     vectors(argv[1]);
     assert(protocol_crc16((const uint8_t *)"123456789", 9U, &crc) == STATUS_OK && crc == 0x29b1U);
     frame.length = 32U;
@@ -136,8 +152,6 @@ int main(int argc, char **argv)
     rsp = exchange(&handler, CMD_SET_PID, 91U, payload, 13U);
     assert(rsp.command == RSP_NAK && rsp.payload[0] == PROTOCOL_ERROR_INVALID_VALUE);
     rsp = exchange(&handler, CMD_GET_PID, 92U, payload, 1U);
-    assert(protocol_decode_float(rsp.payload, &value) == STATUS_OK && value == 1.0F);
-    rsp = exchange(&handler, CMD_GET_GAINS, 93U, NULL, 0U);
     assert(protocol_decode_float(rsp.payload, &value) == STATUS_OK && value == 1.0F);
     assert(protocol_encode_float(1001.0F, &payload[1]) == STATUS_OK);
     rsp = exchange(&handler, CMD_SET_PID, 94U, payload, 13U);

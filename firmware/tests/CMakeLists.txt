@@ -4,8 +4,7 @@ set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 enable_testing()
 add_subdirectory(../../shared-platform shared-platform)
-add_executable(communication_test test_communication.c ../App/Src/test_commands.c)
-target_include_directories(communication_test PRIVATE ../App/Inc)
+add_executable(communication_test test_communication.c)
 target_link_libraries(communication_test PRIVATE command_handler m)
 target_compile_options(communication_test PRIVATE -Wall -Wextra -Wconversion -Werror)
 add_test(NAME communication COMMAND communication_test
@@ -17,7 +16,7 @@ target_include_directories(spi_test PRIVATE fake_hal
 target_link_libraries(spi_test PRIVATE protocol)
 target_compile_options(spi_test PRIVATE -Wall -Wextra -Werror)
 add_test(NAME spi COMMAND spi_test)
-add_executable(app_test test_app.c ../App/Src/app.c ../App/Src/test_commands.c
+add_executable(app_test test_app.c ../App/Src/app.c
     ../../shared-platform/firmware/ports/stm32/spi/src/spi_transport.c)
 target_include_directories(app_test PRIVATE fake_hal ../App/Inc
     ../../shared-platform/firmware/ports/stm32/spi/include

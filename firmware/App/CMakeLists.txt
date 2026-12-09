@@ -3,7 +3,6 @@
 # this board's concrete SPI1/UART2/READY-pin handles.
 add_library(app STATIC
     Src/app.c
-    Src/test_commands.c
 )
 
 target_include_directories(app PUBLIC Inc)

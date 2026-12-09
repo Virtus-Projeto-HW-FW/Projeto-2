@@ -3,9 +3,11 @@
 #include "command_handler.h"
 #include "logger.h"
 #include "spi_transport.h"
-#include "test_commands.h"
 
-static test_commands_state_t s_test_state;
+/* Matches COMMAND_HANDLER_VERSION reported by CMD_PING/CMD_GET_INFO. */
+#define APP_FIRMWARE_VERSION "1.0.0"
+
+static command_handler_state_t s_handler_state;
 static command_handler_t s_handler;
 static spi_transport_t s_spi;
 static transport_t s_transport;
@@ -32,7 +34,11 @@ status_t app_init(const app_config_t *config)
     if (status != STATUS_OK) {
         return status;
     }
-    s_handler = test_commands_init(&s_test_state);
+    status = command_handler_init(&s_handler, &s_handler_state);
+    if (status != STATUS_OK) {
+        LOG_ERROR("Command handler init failed: %d", (int)status);
+        return status;
+    }
     spi_config.hspi = config->hspi;
     spi_config.ready_port = config->ready_port;
     spi_config.ready_pin = config->ready_pin;
@@ -43,7 +49,7 @@ status_t app_init(const app_config_t *config)
         return status;
     }
     s_transport = spi_transport_interface(&s_spi);
-    LOG_INFO("BOOT fw=%s", TEST_FIRMWARE_VERSION);
+    LOG_INFO("BOOT fw=%s", APP_FIRMWARE_VERSION);
     return STATUS_OK;
 }
 
