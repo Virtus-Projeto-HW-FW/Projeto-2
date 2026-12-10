@@ -8,7 +8,8 @@ add_executable(communication_test test_communication.c)
 target_link_libraries(communication_test PRIVATE command_handler m)
 target_compile_options(communication_test PRIVATE -Wall -Wextra -Wconversion -Werror)
 add_test(NAME communication COMMAND communication_test
-    ${CMAKE_CURRENT_SOURCE_DIR}/../../shared-platform/protocol/test_vectors/frames.csv)
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../shared-platform/protocol/test_vectors/frames.csv
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../shared-platform/protocol/test_vectors/frames_uart.csv)
 add_executable(spi_test test_spi.c
     ../../shared-platform/firmware/ports/stm32/spi/src/spi_transport.c)
 target_include_directories(spi_test PRIVATE fake_hal
@@ -16,10 +17,20 @@ target_include_directories(spi_test PRIVATE fake_hal
 target_link_libraries(spi_test PRIVATE protocol)
 target_compile_options(spi_test PRIVATE -Wall -Wextra -Werror)
 add_test(NAME spi COMMAND spi_test)
+add_executable(uart_test test_uart.c
+    ../../shared-platform/firmware/ports/stm32/uart/src/uart_transport.c
+    ../../shared-platform/firmware/services/communication/src/stream_parser.c)
+target_include_directories(uart_test PRIVATE fake_hal
+    ../../shared-platform/firmware/ports/stm32/uart/include
+    ../../shared-platform/firmware/services/communication/include)
+target_link_libraries(uart_test PRIVATE protocol)
+target_compile_options(uart_test PRIVATE -Wall -Wextra -Werror)
+add_test(NAME uart COMMAND uart_test)
 add_executable(app_test test_app.c ../App/Src/app.c
-    ../../shared-platform/firmware/ports/stm32/spi/src/spi_transport.c)
+    ../../shared-platform/firmware/ports/stm32/uart/src/uart_transport.c
+    ../../shared-platform/firmware/services/communication/src/stream_parser.c)
 target_include_directories(app_test PRIVATE fake_hal ../App/Inc
-    ../../shared-platform/firmware/ports/stm32/spi/include
+    ../../shared-platform/firmware/ports/stm32/uart/include
     ../../shared-platform/firmware/ports/stm32/logger/include)
 target_link_libraries(app_test PRIVATE command_handler m)
 target_compile_options(app_test PRIVATE -Wall -Wextra -Werror)
@@ -29,4 +40,7 @@ if(Python3_Interpreter_FOUND)
     add_test(NAME python_vectors COMMAND ${Python3_EXECUTABLE}
         ${CMAKE_CURRENT_SOURCE_DIR}/test_vectors.py
         ${CMAKE_CURRENT_SOURCE_DIR}/../../shared-platform/protocol/test_vectors/frames.csv)
+    add_test(NAME python_vectors_uart COMMAND ${Python3_EXECUTABLE}
+        ${CMAKE_CURRENT_SOURCE_DIR}/test_vectors_uart.py
+        ${CMAKE_CURRENT_SOURCE_DIR}/../../shared-platform/protocol/test_vectors/frames_uart.csv)
 endif()

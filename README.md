@@ -34,9 +34,11 @@ Projeto-2/
 
 ## Desenvolvimento
 
-### Comunicação SPI STM32
+### Comunicação STM32 (UART)
 
-O contrato de bytes, comandos, READY e recuperação está em
+O transporte em uso é UART (USART1, 115200 8N1); a biblioteca SPI permanece
+no shared-platform, mas não é utilizada neste projeto (ver
+[docs/decisions.md](docs/decisions.md)). O contrato de bytes, comandos, READY e recuperação está em
 [shared-platform/protocol/README.md](shared-platform/protocol/README.md).
 A integração reutilizável e os callbacks estão em
 [shared-platform/firmware/README.md](shared-platform/firmware/README.md).
@@ -61,26 +63,15 @@ respectivos repositórios; depois, registre o novo commit do submódulo no proje
 #### Teste em hardware
 
 1. Programe `firmware/build/Debug/EDFA.elf` no STM32G431KB. Use níveis lógicos
-   de 3,3 V e GND comum: PA15/NSS ao CE do Pi, PB3/SCK ao SCLK,
-   PB4/MISO ao MISO, PB5/MOSI ao MOSI e PB0/READY a uma entrada GPIO do Pi.
-   Não conecte saídas entre si e confira a pinagem da placa antes de energizar.
-2. No Pi habilite SPI e configure 8 bits, MSB primeiro e modo 0. Comece com
-   frequência baixa, por exemplo 100 kHz; a frequência máxima ainda precisa
-   ser validada na placa. Aguarde o boot antes de iniciar.
-3. No Raspberry Pi, instale a biblioteca compartilhada e rode a CLI de teste
-   (veja [shared-platform/software/README.md](shared-platform/software/README.md)):
-   ```bash
-   python -m pip install -e "./shared-platform/software[raspberry]"
-   python shared-platform/examples/raspberry/spi_cli.py --bus 0 --device 0 \
-       --speed 100000 --ready-gpio 25
-   ```
-   Use a opção **Ping** para validar ACK, CRC e sequência; habilite o debug
-   de comunicação (opção 11) para ver os frames TX/RX em hexadecimal. Repita
-   com SET/GET para cada malha e setpoint.
+   de 3,3 V e GND comum: PA9 (D1, TX do STM32) ao RX do host e PA10 (D0, RX do
+   STM32) ao TX do host. A USART2/VCP do ST-LINK é exclusiva para log.
+2. Abra um conversor USB-serial em 115200 8N1, sem controle de fluxo.
+3. Envie os frames de `shared-platform/protocol/test_vectors/frames_uart.csv`
+   (por exemplo PING `a5010100c89d`) e confira ACK, CRC e sequência. O cliente
+   Python para UART no Raspberry Pi será tratado em etapa posterior.
 4. Envie frame com CRC inválido e confira NAK `01`, seguido por PING válido.
-   Experimente interrupção parcial com NSS liberado e ressincronize conforme o
-   contrato. Se o estado de sincronização for incerto, reinicialize o STM32.
-   Observe NSS, SCK e READY com analisador lógico para verificar a temporização.
+   Teste fragmentos byte a byte, vários frames seguidos e frame incompleto
+   (abandonado após 50 ms). Observe TX/RX com analisador lógico.
 
 Nenhum destes testes de hardware é executado pelos testes host simulados.
 
