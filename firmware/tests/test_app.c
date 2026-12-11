@@ -83,6 +83,50 @@ int main(void)
     response = transaction(&huart, 43U, 0);
     assert(response.command == RSP_ACK && response.sequence == 43U);
 
+    /* Invalid declared length (> 32): NAK 02 echoing the header's sequence,
+     * and the next valid request is still served. */
+    {
+        uint8_t bad_header[4] = { PROTOCOL_SOF, CMD_PING, 60U, 0x21U };
+        push_bytes(&huart, bad_header, sizeof(bad_header));
+        assert(app_run() == STATUS_OK);
+        assert(protocol_decode_frame(s_tx_buf, s_tx_len, &response) == STATUS_OK);
+        assert(response.command == RSP_NAK && response.sequence == 60U &&
+               response.length == 1U && response.payload[0] == PROTOCOL_ERROR_BAD_LENGTH);
+        HAL_UART_TxCpltCallback(&huart);
+        assert(app_run() == STATUS_OK);
+    }
+    response = transaction(&huart, 61U, 0);
+    assert(response.command == RSP_ACK && response.sequence == 61U);
+
+    /* Corrupted plausible length in front of three valid PINGs sent in one
+     * burst: NAK 01 for the bogus attempt, then an ACK for each PING. */
+    {
+        uint8_t stream[4U + (3U * PROTOCOL_OVERHEAD)] = { PROTOCOL_SOF, CMD_PING, 70U, 14U };
+        protocol_frame_t ping = {0};
+        size_t length;
+        uint8_t seq;
+        for (seq = 0U; seq < 3U; ++seq) {
+            ping.command = CMD_PING;
+            ping.sequence = (uint8_t)(71U + seq);
+            assert(protocol_encode_frame(&ping, &stream[4U + ((size_t)seq * PROTOCOL_OVERHEAD)],
+                                         PROTOCOL_OVERHEAD, &length) == STATUS_OK);
+        }
+        push_bytes(&huart, stream, sizeof(stream));
+        assert(app_run() == STATUS_OK);
+        assert(protocol_decode_frame(s_tx_buf, s_tx_len, &response) == STATUS_OK);
+        assert(response.command == RSP_NAK && response.sequence == 70U &&
+               response.payload[0] == PROTOCOL_ERROR_BAD_CRC);
+        for (seq = 0U; seq < 3U; ++seq) {
+            HAL_UART_TxCpltCallback(&huart);
+            assert(app_run() == STATUS_OK); /* RESPONSE_SENT */
+            assert(app_run() == STATUS_OK); /* next buffered frame, no new bytes needed */
+            assert(protocol_decode_frame(s_tx_buf, s_tx_len, &response) == STATUS_OK);
+            assert(response.command == RSP_ACK && response.sequence == (uint8_t)(71U + seq));
+        }
+        HAL_UART_TxCpltCallback(&huart);
+        assert(app_run() == STATUS_OK);
+    }
+
     /* A request arriving while the previous response is still in flight
      * must be dropped without a fatal status, and the next one must work. */
     {

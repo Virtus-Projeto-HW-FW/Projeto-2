@@ -241,6 +241,40 @@ int main(void)
         (void)transport.poll(transport.context, &event);
     }
 
+    /* 6c. Resynchronization inside a corrupted-length frame (protocol/README.md):
+     *     header A5 80 01 1E + three ACKs arrive in ONE DMA event. The invalid
+     *     36-byte attempt is delivered first (so it can be NAKed), then each
+     *     ACK on its own poll() call, with no further bytes arriving. */
+    {
+        uint8_t stream[4U + (3U * 11U)] = { PROTOCOL_SOF, 0x80U, 0x01U, 0x1EU };
+        uint8_t ack_payload[5] = { '1', '.', '0', '.', '0' };
+        uint8_t ack[PROTOCOL_FRAME_MAX_SIZE];
+        size_t ack_length = build(RSP_ACK, 1U, ack_payload, 5U, ack);
+        protocol_frame_t decoded;
+        int i;
+        assert(ack_length == 11U);
+        for (i = 0; i < 3; ++i) {
+            (void)memcpy(&stream[4U + ((size_t)i * ack_length)], ack, ack_length);
+        }
+        push_bytes(&t, &huart, stream, sizeof(stream));
+        assert((transport.poll(transport.context, &event) == STATUS_OK) &&
+              (event == TRANSPORT_EVENT_FRAME_RECEIVED));
+        assert(transport.receive(transport.context, &data, &length) == STATUS_OK);
+        assert((length == 36U) && (protocol_decode_frame(data, length, &decoded) == STATUS_BAD_CRC));
+        assert(decoded.sequence == 1U);
+        for (i = 0; i < 3; ++i) {
+            tick += 1000U; /* far beyond the timeout: buffered attempts must not be dropped */
+            assert((transport.poll(transport.context, &event) == STATUS_OK) &&
+                  (event == TRANSPORT_EVENT_FRAME_RECEIVED));
+            assert(transport.receive(transport.context, &data, &length) == STATUS_OK);
+            assert((length == 11U) && (protocol_decode_frame(data, length, &decoded) == STATUS_OK));
+            assert((decoded.command == RSP_ACK) && (decoded.sequence == 1U));
+        }
+        assert((transport.poll(transport.context, &event) == STATUS_OK) &&
+              (event == TRANSPORT_EVENT_NONE));
+        assert(stream_parser_is_pending(&t.parser) == 0);
+    }
+
     /* 7. Recovery failure propagates as an I/O error. */
     uart_transport_on_error(&t, &huart);
     abort_fail = 1;

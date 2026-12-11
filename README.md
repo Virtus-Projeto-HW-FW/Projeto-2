@@ -12,12 +12,12 @@ O sistema regula a corrente e a temperatura do laser de bombeio, mede a potênci
 
 ```text
 Projeto-2/
-├── .github/workflows/    # CI/CD 
-├── docs/                 # Documentação completa do projeto 
-├── src/                  # Código-fonte 
-├── tests/                # Testes 
-├── LICENSE               # Licença do projeto
-└── README.md             # Este arquivo
+├── docs/              # Arquitetura, contratos e decisões
+├── firmware/          # Aplicação STM32G431KB (CubeMX, App, testes de host)
+├── shared-platform/   # Submódulo: bibliotecas C e Python e contrato de protocolo
+├── tests/             # Testes de aceitação (.feature)
+├── LICENSE
+└── README.md
 ```
 
 ---
@@ -38,7 +38,7 @@ Projeto-2/
 
 O transporte em uso é UART (USART1, 115200 8N1); a biblioteca SPI permanece
 no shared-platform, mas não é utilizada neste projeto (ver
-[docs/decisions.md](docs/decisions.md)). O contrato de bytes, comandos, READY e recuperação está em
+[docs/decisions.md](docs/decisions.md)). O contrato de bytes, comandos e sincronismo está em
 [shared-platform/protocol/README.md](shared-platform/protocol/README.md).
 A integração reutilizável e os callbacks estão em
 [shared-platform/firmware/README.md](shared-platform/firmware/README.md).
@@ -55,10 +55,8 @@ cmake --build /tmp/projeto2-communication-tests
 ctest --test-dir /tmp/projeto2-communication-tests --output-on-failure
 ```
 
-O build gerado atualmente aponta para a instalação local do STM32CubeG4; outro
-ambiente precisa ajustar os caminhos gerados para sua instalação do pacote HAL.
-Os arquivos de firmware e do submódulo devem ser adicionados e versionados nos
-respectivos repositórios; depois, registre o novo commit do submódulo no projeto.
+O build gerado aponta para a instalação local do STM32CubeG4; em outro ambiente,
+ajuste os caminhos para a sua instalação do pacote HAL.
 
 #### Teste em hardware
 
@@ -68,22 +66,19 @@ respectivos repositórios; depois, registre o novo commit do submódulo no proje
 2. Abra um conversor USB-serial em 115200 8N1, sem controle de fluxo.
 3. Envie os frames de `shared-platform/protocol/test_vectors/frames_uart.csv`
    (por exemplo PING `a5010100c89d`) e confira ACK, CRC e sequência. O cliente
-   Python para UART no Raspberry Pi será tratado em etapa posterior.
+   Python para UART no Raspberry Pi (`uart_cli.py`) está descrito em
+   [shared-platform/software/README.md](shared-platform/software/README.md).
 4. Envie frame com CRC inválido e confira NAK `01`, seguido por PING válido.
    Teste fragmentos byte a byte, vários frames seguidos e frame incompleto
    (abandonado após 50 ms). Observe TX/RX com analisador lógico.
 
 Nenhum destes testes de hardware é executado pelos testes host simulados.
 
-### Como Rodar os Testes
+### Como rodar os testes
 
-```bash
-cd Projeto-2
-python -m venv .env
-source .env/bin/activate
-pip install -e ".[dev]"
-pytest -v
-```
+- Firmware (host, C): o bloco `cmake` da seção acima.
+- Biblioteca Python e compatibilidade C/Python: ver
+  [shared-platform/software/README.md](shared-platform/software/README.md#testes).
 
 ---
 
