@@ -5,7 +5,7 @@ import sys
 with open(sys.argv[1], newline="", encoding="ascii") as source:
     rows = list(csv.DictReader(source))
 
-assert len(rows) == 12
+assert len(rows) == 15
 for row in rows:
     frame = bytes.fromhex(row["hex"])
     length = frame[3] if len(frame) >= 4 else None

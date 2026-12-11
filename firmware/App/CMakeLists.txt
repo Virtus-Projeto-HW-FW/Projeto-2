@@ -3,6 +3,8 @@
 # this board's concrete USART1 (protocol)/USART2 (log) handles.
 add_library(app STATIC
     Src/app.c
+    Src/app_timer.c
+    Src/sensor_sim.c
 )
 
 target_include_directories(app PUBLIC Inc)

@@ -26,7 +26,7 @@ target_include_directories(uart_test PRIVATE fake_hal
 target_link_libraries(uart_test PRIVATE protocol)
 target_compile_options(uart_test PRIVATE -Wall -Wextra -Werror)
 add_test(NAME uart COMMAND uart_test)
-add_executable(app_test test_app.c ../App/Src/app.c
+add_executable(app_test test_app.c ../App/Src/app.c ../App/Src/sensor_sim.c
     ../../shared-platform/firmware/ports/stm32/uart/src/uart_transport.c
     ../../shared-platform/firmware/services/communication/src/stream_parser.c)
 target_include_directories(app_test PRIVATE fake_hal ../App/Inc
@@ -35,6 +35,11 @@ target_include_directories(app_test PRIVATE fake_hal ../App/Inc
 target_link_libraries(app_test PRIVATE command_handler m)
 target_compile_options(app_test PRIVATE -Wall -Wextra -Werror)
 add_test(NAME app COMMAND app_test)
+add_executable(sensor_sim_test test_sensor_sim.c ../App/Src/sensor_sim.c)
+target_include_directories(sensor_sim_test PRIVATE ../App/Inc)
+target_link_libraries(sensor_sim_test PRIVATE protocol)
+target_compile_options(sensor_sim_test PRIVATE -Wall -Wextra -Werror)
+add_test(NAME sensor_sim COMMAND sensor_sim_test)
 find_package(Python3 COMPONENTS Interpreter QUIET)
 if(Python3_Interpreter_FOUND)
     add_test(NAME python_vectors COMMAND ${Python3_EXECUTABLE}

@@ -86,6 +86,16 @@ static void vectors(const char *path)
 
 /** @brief Same as vectors(), but for the unpadded, variable-length UART
  *         vectors (protocol_decode_frame/protocol_encode_frame). */
+static status_t fixed_sensors(void *context, protocol_sensors_t *sensors)
+{
+    (void)context;
+    sensors->current = 1.0F;
+    sensors->temperature = 2.0F;
+    sensors->photodetector1 = 3.0F;
+    sensors->photodetector2 = 4.0F;
+    return STATUS_OK;
+}
+
 static void vectors_uart(const char *path)
 {
     FILE *f = fopen(path, "r");
@@ -95,12 +105,14 @@ static void vectors_uart(const char *path)
     size_t hex_length;
     size_t byte_length;
     size_t encoded_length;
+    float response_value;
     unsigned int count = 0U;
     uint8_t bytes[PROTOCOL_FRAME_MAX_SIZE], encoded[PROTOCOL_FRAME_MAX_SIZE];
     protocol_frame_t frame, response;
     command_handler_state_t state;
     command_handler_t handler;
     assert(command_handler_init(&handler, &state) == STATUS_OK);
+    assert(command_handler_set_sensor_source(&state, fixed_sensors, NULL) == STATUS_OK);
     assert(f != NULL && fgets(line, sizeof(line), f) != NULL);
     while (fgets(line, sizeof(line), f) != NULL) {
         status_t status;
@@ -126,6 +138,12 @@ static void vectors_uart(const char *path)
                     assert(response.command == RSP_ACK);
                 } else if (strcmp(dispatch_expected, "data") == 0) {
                     assert(response.command == RSP_DATA);
+                    if (strcmp(name, "get_sensors") == 0) {
+                        /* Must reproduce the get_sensors_data vector's payload. */
+                        assert(response.length == PROTOCOL_SENSORS_SIZE && response.sequence == 7U);
+                        assert(protocol_decode_float(&response.payload[12], &response_value) == STATUS_OK &&
+                               response_value == 4.0F);
+                    }
                 } else {
                     assert(strcmp(dispatch_expected, "nak_unknown") == 0 &&
                            response.command == RSP_NAK &&
@@ -139,7 +157,7 @@ static void vectors_uart(const char *path)
         }
         ++count;
     }
-    assert(count == 12U);
+    assert(count == 15U);
     fclose(f);
 }
 
