@@ -1,0 +1,114 @@
+
+# ==========================================
+# Build directories
+# ==========================================
+build/
+Build/
+Debug/
+Release/
+out/
+cmake-build-*/
+
+# ==========================================
+# CMake
+# ==========================================
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+install_manifest.txt
+compile_commands.json
+CTestTestfile.cmake
+CMakeUserPresets.json
+Testing/
+
+# ==========================================
+# Ninja
+# ==========================================
+build.ninja
+rules.ninja
+.ninja_deps
+.ninja_log
+
+# ==========================================
+# Compilation artifacts
+# ==========================================
+*.o
+*.obj
+*.a
+*.d
+*.su
+*.elf
+*.hex
+*.bin
+*.map
+*.list
+*.lst
+*.axf
+*.out
+
+# ==========================================
+# Debug and trace artifacts
+# ==========================================
+*.log
+*.trace
+*.svd.cache
+
+# ==========================================
+# VS Code
+# ==========================================
+.vscode/*
+!.vscode/extensions.json
+!.vscode/launch.json
+!.vscode/tasks.json
+!.vscode/settings.json
+
+# ==========================================
+# STM32CubeIDE / Eclipse
+# ==========================================
+.metadata/
+.settings/
+*.launch
+
+# ==========================================
+# Editor temporary files
+# ==========================================
+*.swp
+*.swo
+*.tmp
+*.bak
+*~
+.cache/
+.clangd/
+
+# ==========================================
+# Windows / WSL
+# ==========================================
+Thumbs.db
+Desktop.ini
+*:Zone.Identifier
+*Zone.Identifier*
+
+# ==========================================
+# Linux / macOS
+# ==========================================
+.DS_Store
+.directory
+
+# ==========================================
+# Python (scripts and test tools)
+# ==========================================
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# ==========================================
+# Local environment and secrets
+# ==========================================
+.env
+.env.*
+!.env.example
